@@ -1511,6 +1511,12 @@
     // When enabled, pinned tabs appear in a top row and unpinned tabs in a bottom row.
     // When disabled, all tabs appear in a single row (default behavior).
     "show_pinned_tabs_in_separate_row": false,
+    // Whether tabs are laid out in a row above each pane ("horizontal")
+    // or in a column on its left ("vertical").
+    // The navigation history buttons are not shown when tabs are vertical.
+    "orientation": "vertical",
+    // The width, in pixels, of the tab column when `orientation` is "vertical".
+    "vertical_width": 200,
   },
   // Settings related to the tab switcher (Ctrl-Tab).
   "tab_switcher": {

@@ -1981,7 +1981,9 @@ or
     "show": true,
     "show_nav_history_buttons": true,
     "show_tab_bar_buttons": true,
-    "show_pinned_tabs_in_separate_row": false
+    "show_pinned_tabs_in_separate_row": false,
+    "orientation": "vertical",
+    "vertical_width": 200
   }
 }
 ```
@@ -2025,6 +2027,27 @@ or
 **Options**
 
 `boolean` values
+
+### Orientation
+
+- Description: Whether tabs are laid out in a row above each pane or in a column on its left. The navigation history buttons are not shown when tabs are vertical.
+- Setting: `orientation`
+- Default: `vertical`
+
+**Options**
+
+1. `horizontal`: Tabs are shown in a row above the pane.
+2. `vertical`: Tabs are shown in a column on the left of the pane.
+
+### Vertical Width
+
+- Description: The width, in pixels, of the tab column when `orientation` is `vertical`.
+- Setting: `vertical_width`
+- Default: `200`
+
+**Options**
+
+`float` values
 
 ## Tab Switcher {#tab-switcher}
 

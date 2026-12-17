@@ -35,6 +35,7 @@ pub struct Tab {
     selected: bool,
     position: TabPosition,
     close_side: TabCloseSide,
+    vertical: bool,
     start_slot: Option<AnyElement>,
     end_slot: Option<AnyElement>,
     children: SmallVec<[AnyElement; 2]>,
@@ -50,6 +51,7 @@ impl Tab {
             selected: false,
             position: TabPosition::First,
             close_side: TabCloseSide::End,
+            vertical: false,
             start_slot: None,
             end_slot: None,
             children: SmallVec::new(),
@@ -63,6 +65,13 @@ impl Tab {
 
     pub fn close_side(mut self, close_side: TabCloseSide) -> Self {
         self.close_side = close_side;
+        self
+    }
+
+    /// Lays the tab out as a row in a vertical list of tabs, where
+    /// [`TabPosition`] runs top to bottom and the list's edge is on the right.
+    pub fn vertical(mut self, vertical: bool) -> Self {
+        self.vertical = vertical;
         self
     }
 
@@ -140,6 +149,56 @@ impl RenderOnce for Tab {
                 TabCloseSide::Start => (end_slot, start_slot),
             }
         };
+
+        if self.vertical {
+            return self
+                .div
+                .w_full()
+                .h(Tab::container_height(cx))
+                .bg(tab_bg)
+                .border_color(cx.theme().colors().border)
+                .map(|this| match self.position {
+                    TabPosition::First => {
+                        if self.selected {
+                            this.pt_px().border_b_1().pr_px()
+                        } else {
+                            this.pt_px().pb_px().border_r_1()
+                        }
+                    }
+                    TabPosition::Last => {
+                        if self.selected {
+                            this.border_t_1().border_b_1().pr_px()
+                        } else {
+                            this.pt_px().border_r_1().border_b_1()
+                        }
+                    }
+                    TabPosition::Middle(Ordering::Equal) => this.border_t_1().border_b_1().pr_px(),
+                    TabPosition::Middle(Ordering::Less) => this.border_t_1().pb_px().border_r_1(),
+                    TabPosition::Middle(Ordering::Greater) => {
+                        this.border_b_1().pt_px().border_r_1()
+                    }
+                })
+                .cursor_pointer()
+                .child(
+                    h_flex()
+                        .group("")
+                        .relative()
+                        .w_full()
+                        .h(Tab::container_height(cx) - px(2.))
+                        .px(DynamicSpacing::Base04.px(cx))
+                        .gap(DynamicSpacing::Base04.rems(cx))
+                        .text_color(text_color)
+                        .child(start_slot.flex_none())
+                        .child(
+                            h_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .overflow_hidden()
+                                .children(self.children),
+                        )
+                        .child(end_slot.flex_none()),
+                );
+        }
 
         self.div
             .h(Tab::container_height(cx))

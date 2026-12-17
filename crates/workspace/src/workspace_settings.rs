@@ -92,6 +92,8 @@ pub struct TabBarSettings {
     pub show_nav_history_buttons: bool,
     pub show_tab_bar_buttons: bool,
     pub show_pinned_tabs_in_separate_row: bool,
+    pub orientation: settings::TabBarOrientation,
+    pub vertical_width: f32,
 }
 
 impl Settings for WorkspaceSettings {
@@ -211,6 +213,8 @@ impl Settings for TabBarSettings {
             show_nav_history_buttons: tab_bar.show_nav_history_buttons.unwrap(),
             show_tab_bar_buttons: tab_bar.show_tab_bar_buttons.unwrap(),
             show_pinned_tabs_in_separate_row: tab_bar.show_pinned_tabs_in_separate_row.unwrap(),
+            orientation: tab_bar.orientation.unwrap(),
+            vertical_width: tab_bar.vertical_width.unwrap(),
         }
     }
 }

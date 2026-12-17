@@ -4775,7 +4775,7 @@ fn window_and_layout_page() -> SettingsPage {
         ]
     }
 
-    fn tab_bar_section() -> [SettingsPageItem; 9] {
+    fn tab_bar_section() -> [SettingsPageItem; 11] {
         [
             SettingsPageItem::SectionHeader("Tab Bar"),
             SettingsPageItem::SettingItem(SettingItem {
@@ -4919,6 +4919,41 @@ fn window_and_layout_page() -> SettingsPage {
                             .tab_bar
                             .get_or_insert_default()
                             .show_pinned_tabs_in_separate_row = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Tab Orientation",
+                description: "Lay tabs out in a row above each pane or in a column on its left.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("tab_bar.orientation"),
+                    pick: |settings_content| {
+                        settings_content.tab_bar.as_ref()?.orientation.as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content.tab_bar.get_or_insert_default().orientation = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Vertical Tabs Width",
+                description: "Width, in pixels, of the tab column when tabs are vertical.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("tab_bar.vertical_width"),
+                    pick: |settings_content| {
+                        settings_content.tab_bar.as_ref()?.vertical_width.as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .tab_bar
+                            .get_or_insert_default()
+                            .vertical_width = value;
                     },
                 }),
                 metadata: None,

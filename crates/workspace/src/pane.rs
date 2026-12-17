@@ -22,8 +22,8 @@ use gpui::{
     Action, Anchor, AnyElement, App, AsyncWindowContext, ClickEvent, ClipboardItem, Context,
     DragMoveEvent, Entity, EntityId, EventEmitter, ExternalPaths, FocusHandle, FocusOutEvent,
     Focusable, KeyContext, MouseButton, NavigationDirection, Pixels, Point, PromptLevel, Render,
-    ScrollHandle, Subscription, Task, TaskExt, WeakEntity, WeakFocusHandle, Window, actions,
-    prelude::*,
+    ScrollHandle, Stateful, Subscription, Task, TaskExt, WeakEntity, WeakFocusHandle, Window,
+    actions, prelude::*,
 };
 use itertools::Itertools;
 use language::{Capability, DiagnosticSeverity};
@@ -31,7 +31,7 @@ use parking_lot::Mutex;
 use project::{DirectoryLister, Project, ProjectEntryId, ProjectPath, WorktreeId};
 use schemars::JsonSchema;
 use serde::Deserialize;
-use settings::{Settings, SettingsStore};
+use settings::{Settings, SettingsStore, TabBarOrientation};
 use std::{
     any::Any,
     cmp, fmt, mem,
@@ -429,6 +429,7 @@ pub struct Pane {
         ) -> (Option<AnyElement>, Option<AnyElement>),
     >,
     render_tab_bar: Rc<dyn Fn(&mut Pane, &mut Window, &mut Context<Pane>) -> AnyElement>,
+    has_custom_tab_bar: bool,
     show_tab_bar_buttons: bool,
     max_tabs: Option<NonZeroUsize>,
     use_max_tabs: bool,
@@ -605,6 +606,7 @@ impl Pane {
             should_display_welcome_page: false,
             render_tab_bar_buttons: Rc::new(default_render_tab_bar_buttons),
             render_tab_bar: Rc::new(Self::render_tab_bar),
+            has_custom_tab_bar: false,
             show_tab_bar_buttons: TabBarSettings::get_global(cx).show_tab_bar_buttons,
             display_nav_history_buttons: Some(
                 TabBarSettings::get_global(cx).show_nav_history_buttons,
@@ -848,11 +850,18 @@ impl Pane {
         cx.notify();
     }
 
+    fn has_vertical_tab_bar(&self, cx: &App) -> bool {
+        // A custom tab bar is written to sit above the pane's content.
+        !self.has_custom_tab_bar
+            && TabBarSettings::get_global(cx).orientation == TabBarOrientation::Vertical
+    }
+
     pub fn set_render_tab_bar<F>(&mut self, cx: &mut Context<Self>, render: F)
     where
         F: 'static + Fn(&mut Pane, &mut Window, &mut Context<Pane>) -> AnyElement,
     {
         self.render_tab_bar = Rc::new(render);
+        self.has_custom_tab_bar = true;
         cx.notify();
     }
 
@@ -2919,7 +2928,9 @@ impl Pane {
 
         let capability = item.capability(cx);
         let can_toggle_read_only = item.read_only_toggle_buffer(cx).is_some();
+        let is_vertical = self.has_vertical_tab_bar(cx);
         let tab = Tab::new(ix)
+            .vertical(is_vertical)
             .position(if is_first_item {
                 TabPosition::First
             } else if is_last_item {
@@ -2981,9 +2992,17 @@ impl Pane {
                     .border_0();
 
                 if ix < dragged_tab.ix {
-                    styled_tab = styled_tab.border_l_2();
+                    styled_tab = if is_vertical {
+                        styled_tab.border_t_2()
+                    } else {
+                        styled_tab.border_l_2()
+                    };
                 } else if ix > dragged_tab.ix {
-                    styled_tab = styled_tab.border_r_2();
+                    styled_tab = if is_vertical {
+                        styled_tab.border_b_2()
+                    } else {
+                        styled_tab.border_r_2()
+                    };
                 }
 
                 styled_tab
@@ -3556,6 +3575,10 @@ impl Pane {
         let unpinned_tabs = tab_items.split_off(self.pinned_tab_count);
         let pinned_tabs = tab_items;
 
+        if self.has_vertical_tab_bar(cx) {
+            return self.render_vertical_tab_bar(pinned_tabs, unpinned_tabs, tab_count, window, cx);
+        }
+
         let tab_bar_settings = TabBarSettings::get_global(cx);
         let use_separate_rows = tab_bar_settings.show_pinned_tabs_in_separate_row;
 
@@ -3691,6 +3714,68 @@ impl Pane {
             .into_any_element()
     }
 
+    fn render_vertical_tab_bar(
+        &mut self,
+        pinned_tabs: Vec<AnyElement>,
+        unpinned_tabs: Vec<AnyElement>,
+        tab_count: usize,
+        window: &mut Window,
+        cx: &mut Context<Pane>,
+    ) -> AnyElement {
+        let border_color = cx.theme().colors().border;
+        let (left_buttons, right_buttons) = if self.show_tab_bar_buttons {
+            let render_tab_buttons = self.render_tab_bar_buttons.clone();
+            render_tab_buttons(self, window, cx)
+        } else {
+            (None, None)
+        };
+        let has_buttons = left_buttons.is_some() || right_buttons.is_some();
+
+        v_flex()
+            .id("vertical_tab_bar")
+            .group("tab_bar")
+            .flex_none()
+            .h_full()
+            .w(px(TabBarSettings::get_global(cx).vertical_width))
+            .bg(cx.theme().colors().tab_bar_background)
+            .when(has_buttons, |this| {
+                this.child(
+                    h_flex()
+                        .flex_none()
+                        .w_full()
+                        .h(Tab::container_height(cx))
+                        .justify_between()
+                        .gap(DynamicSpacing::Base04.rems(cx))
+                        .px(DynamicSpacing::Base06.rems(cx))
+                        .border_b_1()
+                        .border_r_1()
+                        .border_color(border_color)
+                        .child(h_flex().children(left_buttons))
+                        .child(h_flex().children(right_buttons)),
+                )
+            })
+            .child(v_flex().flex_none().w_full().children(pinned_tabs))
+            .child(
+                v_flex()
+                    .id("unpinned tabs")
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.tab_bar_scroll_handle)
+                    .on_scroll(cx.listener(|this, _, _, _| {
+                        this.suppress_scroll = true;
+                    }))
+                    .children(unpinned_tabs)
+                    .child(
+                        self.render_tab_bar_drop_target(tab_count, cx)
+                            .border_r_1()
+                            .border_color(border_color),
+                    ),
+            )
+            .into_any_element()
+    }
+
     fn render_unpinned_tabs_container(
         &mut self,
         unpinned_tabs: Vec<AnyElement>,
@@ -3713,7 +3798,7 @@ impl Pane {
         &self,
         tab_count: usize,
         cx: &mut Context<Pane>,
-    ) -> impl IntoElement {
+    ) -> Stateful<Div> {
         div()
             .id("tab_bar_drop_target")
             .min_w_6()
@@ -4606,112 +4691,132 @@ impl Render for Pane {
                     cx.propagate();
                 }
             }))
-            .when(self.active_item().is_some() && display_tab_bar, |pane| {
-                pane.child((self.render_tab_bar.clone())(self, window, cx))
-            })
-            .child({
-                let has_worktrees = project.read(cx).visible_worktrees(cx).next().is_some();
-                // main content
-                div()
-                    .flex_1()
-                    .relative()
-                    .group("")
-                    .overflow_hidden()
-                    .on_drag_move::<DraggedTab>(cx.listener(Self::handle_drag_move))
-                    .on_drag_move::<DraggedSelection>(cx.listener(Self::handle_drag_move))
-                    .when(accepts_external_paths, |div| {
-                        div.on_drag_move::<ExternalPaths>(cx.listener(Self::handle_drag_move))
-                    })
-                    .map(|div| {
-                        if let Some(item) = self.active_item() {
-                            div.id("pane_placeholder")
-                                .v_flex()
-                                .size_full()
-                                .overflow_hidden()
-                                .child(self.toolbar.clone())
-                                .child(item.to_any_view())
-                        } else {
-                            let placeholder = div
-                                .id("pane_placeholder")
-                                .h_flex()
-                                .size_full()
-                                .justify_center()
-                                .on_click(cx.listener(
-                                    move |this, event: &ClickEvent, window, cx| {
-                                        if event.click_count() == 2 {
-                                            window.dispatch_action(
-                                                this.double_click_dispatch_action.boxed_clone(),
-                                                cx,
-                                            );
-                                        }
-                                    },
-                                ));
-                            if has_worktrees || !self.should_display_welcome_page {
-                                placeholder
+            .map(|pane| {
+                let tab_bar = (self.active_item().is_some() && display_tab_bar)
+                    .then(|| (self.render_tab_bar.clone())(self, window, cx));
+                let content = {
+                    let has_worktrees = project.read(cx).visible_worktrees(cx).next().is_some();
+                    // main content
+                    div()
+                        .flex_1()
+                        .relative()
+                        .group("")
+                        .overflow_hidden()
+                        .on_drag_move::<DraggedTab>(cx.listener(Self::handle_drag_move))
+                        .on_drag_move::<DraggedSelection>(cx.listener(Self::handle_drag_move))
+                        .when(accepts_external_paths, |div| {
+                            div.on_drag_move::<ExternalPaths>(cx.listener(Self::handle_drag_move))
+                        })
+                        .map(|div| {
+                            if let Some(item) = self.active_item() {
+                                div.id("pane_placeholder")
+                                    .v_flex()
+                                    .size_full()
+                                    .overflow_hidden()
+                                    .child(self.toolbar.clone())
+                                    .child(item.to_any_view())
                             } else {
-                                if self.welcome_page.is_none() {
-                                    let workspace = self.workspace.clone();
-                                    self.welcome_page = Some(cx.new(|cx| {
-                                        crate::welcome::WelcomePage::new(
-                                            workspace, true, window, cx,
-                                        )
-                                    }));
+                                let placeholder = div
+                                    .id("pane_placeholder")
+                                    .h_flex()
+                                    .size_full()
+                                    .justify_center()
+                                    .on_click(cx.listener(
+                                        move |this, event: &ClickEvent, window, cx| {
+                                            if event.click_count() == 2 {
+                                                window.dispatch_action(
+                                                    this.double_click_dispatch_action.boxed_clone(),
+                                                    cx,
+                                                );
+                                            }
+                                        },
+                                    ));
+                                if has_worktrees || !self.should_display_welcome_page {
+                                    placeholder
+                                } else {
+                                    if self.welcome_page.is_none() {
+                                        let workspace = self.workspace.clone();
+                                        self.welcome_page = Some(cx.new(|cx| {
+                                            crate::welcome::WelcomePage::new(
+                                                workspace, true, window, cx,
+                                            )
+                                        }));
+                                    }
+                                    placeholder.child(self.welcome_page.clone().unwrap())
                                 }
-                                placeholder.child(self.welcome_page.clone().unwrap())
                             }
-                        }
-                        .focus_follows_mouse(self.focus_follows_mouse, cx)
-                    })
-                    .child(
-                        // drag target
+                            .focus_follows_mouse(self.focus_follows_mouse, cx)
+                        })
+                        .child(
+                            // drag target
+                            div()
+                                .invisible()
+                                .absolute()
+                                .bg(cx.theme().colors().drop_target_background)
+                                .group_drag_over::<DraggedTab>("", |style| style.visible())
+                                .group_drag_over::<DraggedSelection>("", |style| style.visible())
+                                .when(accepts_external_paths, |div| {
+                                    div.group_drag_over::<ExternalPaths>("", |style| {
+                                        style.visible()
+                                    })
+                                })
+                                .when_some(self.can_drop_predicate.clone(), |this, p| {
+                                    this.can_drop(move |a, window, cx| p(a, window, cx))
+                                })
+                                .on_drop(cx.listener(move |this, dragged_tab, window, cx| {
+                                    this.handle_tab_drop(
+                                        dragged_tab,
+                                        this.active_item_index(),
+                                        true,
+                                        window,
+                                        cx,
+                                    )
+                                }))
+                                .on_drop(cx.listener(
+                                    move |this, selection: &DraggedSelection, window, cx| {
+                                        this.handle_dragged_selection_drop(
+                                            selection, None, window, cx,
+                                        )
+                                    },
+                                ))
+                                .on_drop(cx.listener(move |this, paths, window, cx| {
+                                    this.handle_external_paths_drop(paths, window, cx)
+                                }))
+                                .map(|div| {
+                                    let size = DefiniteLength::Fraction(0.5);
+                                    match self.drag_split_direction {
+                                        None => div.top_0().right_0().bottom_0().left_0(),
+                                        Some(SplitDirection::Up) => {
+                                            div.top_0().left_0().right_0().h(size)
+                                        }
+                                        Some(SplitDirection::Down) => {
+                                            div.left_0().bottom_0().right_0().h(size)
+                                        }
+                                        Some(SplitDirection::Left) => {
+                                            div.top_0().left_0().bottom_0().w(size)
+                                        }
+                                        Some(SplitDirection::Right) => {
+                                            div.top_0().bottom_0().right_0().w(size)
+                                        }
+                                    }
+                                }),
+                        )
+                };
+                if self.has_vertical_tab_bar(cx) {
+                    pane.child(
                         div()
-                            .invisible()
-                            .absolute()
-                            .bg(cx.theme().colors().drop_target_background)
-                            .group_drag_over::<DraggedTab>("", |style| style.visible())
-                            .group_drag_over::<DraggedSelection>("", |style| style.visible())
-                            .when(accepts_external_paths, |div| {
-                                div.group_drag_over::<ExternalPaths>("", |style| style.visible())
-                            })
-                            .when_some(self.can_drop_predicate.clone(), |this, p| {
-                                this.can_drop(move |a, window, cx| p(a, window, cx))
-                            })
-                            .on_drop(cx.listener(move |this, dragged_tab, window, cx| {
-                                this.handle_tab_drop(
-                                    dragged_tab,
-                                    this.active_item_index(),
-                                    true,
-                                    window,
-                                    cx,
-                                )
-                            }))
-                            .on_drop(cx.listener(
-                                move |this, selection: &DraggedSelection, window, cx| {
-                                    this.handle_dragged_selection_drop(selection, None, window, cx)
-                                },
-                            ))
-                            .on_drop(cx.listener(move |this, paths, window, cx| {
-                                this.handle_external_paths_drop(paths, window, cx)
-                            }))
-                            .map(|div| {
-                                let size = DefiniteLength::Fraction(0.5);
-                                match self.drag_split_direction {
-                                    None => div.top_0().right_0().bottom_0().left_0(),
-                                    Some(SplitDirection::Up) => {
-                                        div.top_0().left_0().right_0().h(size)
-                                    }
-                                    Some(SplitDirection::Down) => {
-                                        div.left_0().bottom_0().right_0().h(size)
-                                    }
-                                    Some(SplitDirection::Left) => {
-                                        div.top_0().left_0().bottom_0().w(size)
-                                    }
-                                    Some(SplitDirection::Right) => {
-                                        div.top_0().bottom_0().right_0().w(size)
-                                    }
-                                }
-                            }),
+                            .flex()
+                            .flex_row()
+                            .flex_1()
+                            .min_h_0()
+                            .w_full()
+                            .overflow_hidden()
+                            .children(tab_bar)
+                            .child(content.min_w_0().h_full()),
                     )
+                } else {
+                    pane.children(tab_bar).child(content)
+                }
             })
             .on_mouse_down(
                 MouseButton::Navigate(NavigationDirection::Back),
@@ -5819,6 +5924,7 @@ mod tests {
     #[gpui::test]
     async fn test_separate_pinned_row_disabled_by_default(cx: &mut TestAppContext) {
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -5857,6 +5963,7 @@ mod tests {
     #[gpui::test]
     async fn test_separate_pinned_row_two_rows_when_both_tab_types_exist(cx: &mut TestAppContext) {
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -5889,6 +5996,7 @@ mod tests {
     #[gpui::test]
     async fn test_separate_pinned_row_single_row_when_only_pinned_tabs(cx: &mut TestAppContext) {
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -5922,6 +6030,7 @@ mod tests {
     #[gpui::test]
     async fn test_separate_pinned_row_single_row_when_only_unpinned_tabs(cx: &mut TestAppContext) {
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -5949,6 +6058,7 @@ mod tests {
     #[gpui::test]
     async fn test_separate_pinned_row_toggles_between_layouts(cx: &mut TestAppContext) {
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -5994,6 +6104,7 @@ mod tests {
     #[gpui::test]
     async fn test_separate_pinned_row_has_right_border(cx: &mut TestAppContext) {
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -7326,6 +7437,7 @@ mod tests {
     #[gpui::test]
     async fn test_double_click_pinned_tab_bar_empty_space_creates_new_tab(cx: &mut TestAppContext) {
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -8802,6 +8914,7 @@ mod tests {
     async fn test_new_tab_scrolls_into_view_completely(cx: &mut TestAppContext) {
         // Arrange
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -8836,8 +8949,38 @@ mod tests {
     }
 
     #[gpui::test]
+    async fn test_new_tab_scrolls_into_view_in_vertical_tab_bar(cx: &mut TestAppContext) {
+        init_test(cx);
+        let fs = FakeFs::new(cx.executor());
+
+        let project = Project::test(fs, None, cx).await;
+        let (workspace, cx) =
+            cx.add_window_view(|window, cx| Workspace::test_new(project, window, cx));
+        let pane = workspace.read_with(cx, |workspace, _| workspace.active_pane().clone());
+
+        cx.simulate_resize(size(px(600.), px(150.)));
+
+        for _ in 0..8 {
+            add_labeled_item(&pane, "untitled", false, cx);
+        }
+
+        let tab_bar_scroll_handle =
+            pane.update_in(cx, |pane, _window, _cx| pane.tab_bar_scroll_handle.clone());
+        let first_tab_bounds = cx.debug_bounds("TAB-0").unwrap();
+        let last_tab_bounds = cx.debug_bounds("TAB-7").unwrap();
+        let scroll_bounds = tab_bar_scroll_handle.bounds();
+        let scroll_offset = tab_bar_scroll_handle.offset();
+        assert_eq!(first_tab_bounds.left(), last_tab_bounds.left());
+        assert_eq!(first_tab_bounds.size.width, px(200.));
+        assert!(scroll_offset.y < px(0.));
+        assert!(last_tab_bounds.top() >= scroll_bounds.top());
+        assert!(last_tab_bounds.bottom() <= scroll_bounds.bottom());
+    }
+
+    #[gpui::test]
     async fn test_pinned_tabs_scroll_to_item_uses_correct_index(cx: &mut TestAppContext) {
         init_test(cx);
+        set_tab_bar_orientation(cx, TabBarOrientation::Horizontal);
         let fs = FakeFs::new(cx.executor());
 
         let project = Project::test(fs, None, cx).await;
@@ -9365,6 +9508,14 @@ mod tests {
         cx.update_global(|store: &mut SettingsStore, cx| {
             store.update_user_settings(cx, |settings| {
                 settings.workspace.max_tabs = value.map(|v| NonZero::new(v).unwrap())
+            });
+        });
+    }
+
+    fn set_tab_bar_orientation(cx: &mut TestAppContext, orientation: TabBarOrientation) {
+        cx.update_global(|store: &mut SettingsStore, cx| {
+            store.update_user_settings(cx, |settings| {
+                settings.tab_bar.get_or_insert_default().orientation = Some(orientation);
             });
         });
     }
