@@ -20,6 +20,19 @@ Configure them in `settings.json`:
 - `tab_bar.vertical_width`: width of the tab column in pixels (default `200`).
 - `tab_bar.vertical_side`: `"left"` (default) or `"right"`, the side of the pane the tab column is on.
 
+It also adds a columns panel, which browses the project as Miller columns like the column view in the macOS Finder: each column lists one folder, choosing a folder lists its contents in the next column, and choosing a file opens it and shows its outline in the last column. Open it from the status bar, from View > Columns Panel, or with `columns panel: toggle focus`.
+
+```json
+{
+  "columns_panel": {
+    "max_columns": 2
+  }
+}
+```
+
+- `columns_panel.max_columns`: the most columns shown side by side, from `1` to `3` (default `2`). The outline counts as a column, and is only shown when more than one column is allowed.
+- `columns_panel.show_outline`: whether the outline of the selected file is shown as the last column (default `true`). Toggle it with the button in the panel header or `columns panel: toggle outline`.
+
 The original Zed README follows.
 
 ---

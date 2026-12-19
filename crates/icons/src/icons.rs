@@ -73,6 +73,7 @@ pub enum IconName {
     CloudDownload,
     Code,
     Codeberg,
+    Columns,
     Command,
     Compact,
     Control,

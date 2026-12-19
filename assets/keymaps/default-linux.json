@@ -996,6 +996,13 @@
     },
   },
   {
+    "context": "ColumnsPanel",
+    "bindings": {
+      "left": "columns_panel::SelectParent",
+      "right": "columns_panel::SelectChild",
+    },
+  },
+  {
     "context": "ProjectPanel",
     "bindings": {
       "left": "project_panel::CollapseSelectedEntry",

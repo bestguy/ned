@@ -6380,6 +6380,137 @@ fn panels_page() -> SettingsPage {
         ]
     }
 
+    fn columns_panel_section() -> [SettingsPageItem; 7] {
+        [
+            SettingsPageItem::SectionHeader("Columns Panel"),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Columns Panel Button",
+                description: "Show the columns panel button in the status bar.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("columns_panel.button"),
+                    pick: |settings_content| {
+                        settings_content.columns_panel.as_ref()?.button.as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .columns_panel
+                            .get_or_insert_default()
+                            .button = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Columns Panel Dock",
+                description: "Where to dock the columns panel.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("columns_panel.dock"),
+                    pick: |settings_content| settings_content.columns_panel.as_ref()?.dock.as_ref(),
+                    write: |settings_content, value, _| {
+                        settings_content.columns_panel.get_or_insert_default().dock = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Columns Panel Default Width",
+                description: "Default width of the columns panel in pixels.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("columns_panel.default_width"),
+                    pick: |settings_content| {
+                        settings_content
+                            .columns_panel
+                            .as_ref()?
+                            .default_width
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .columns_panel
+                            .get_or_insert_default()
+                            .default_width = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Max Columns",
+                description: "The most columns shown side by side, between 1 and 3. The outline of the selected file counts as a column.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("columns_panel.max_columns"),
+                    pick: |settings_content| {
+                        settings_content
+                            .columns_panel
+                            .as_ref()?
+                            .max_columns
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .columns_panel
+                            .get_or_insert_default()
+                            .max_columns = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Show Outline",
+                description: "Show the outline of the selected file as the last column of the columns panel.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("columns_panel.show_outline"),
+                    pick: |settings_content| {
+                        settings_content
+                            .columns_panel
+                            .as_ref()?
+                            .show_outline
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .columns_panel
+                            .get_or_insert_default()
+                            .show_outline = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Auto Reveal Entries",
+                description: "Whether to reveal entries in the columns panel automatically when a corresponding project entry becomes active.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("columns_panel.auto_reveal_entries"),
+                    pick: |settings_content| {
+                        settings_content
+                            .columns_panel
+                            .as_ref()?
+                            .auto_reveal_entries
+                            .as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .columns_panel
+                            .get_or_insert_default()
+                            .auto_reveal_entries = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+        ]
+    }
+
     fn outline_panel_section() -> [SettingsPageItem; 12] {
         [
             SettingsPageItem::SectionHeader("Outline Panel"),
@@ -7268,6 +7399,7 @@ fn panels_page() -> SettingsPage {
             project_panel_section(),
             terminal_panel_section(),
             outline_panel_section(),
+            columns_panel_section(),
             git_panel_section(),
             debugger_panel_section(),
             collaboration_panel_section(),

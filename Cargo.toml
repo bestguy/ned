@@ -37,6 +37,7 @@ members = [
     "crates/collab",
     "crates/collab_ui",
     "crates/collections",
+    "crates/columns_panel",
     "crates/command_palette",
     "crates/command_palette_hooks",
     "crates/component",
@@ -303,6 +304,7 @@ codestral = { path = "crates/codestral" }
 collab = { path = "crates/collab" }
 collab_ui = { path = "crates/collab_ui" }
 collections = { path = "crates/collections", version = "0.1.0" }
+columns_panel = { path = "crates/columns_panel" }
 command_palette = { path = "crates/command_palette" }
 command_palette_hooks = { path = "crates/command_palette_hooks" }
 compliance = { path = "tooling/compliance" }

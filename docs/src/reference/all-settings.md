@@ -7413,6 +7413,30 @@ You can define these in user or project settings; project settings are merged on
 }
 ```
 
+## Columns Panel
+
+- Description: Customize the columns panel, which browses the project as Miller columns
+- Setting: `columns_panel`
+- Default:
+
+```json [settings]
+{
+  "columns_panel": {
+    "button": true,
+    "default_width": 360,
+    "dock": "left",
+    "max_columns": 2,
+    "show_outline": true,
+    "auto_reveal_entries": true
+  }
+}
+```
+
+**Options**
+
+- `max_columns`: The most columns shown side by side, between `1` and `3`. The outline of the selected file counts as a column, and is only shown when more than one column is allowed.
+- `show_outline`: Whether the outline of the selected file is shown as the last column. Toggle it with the button in the panel header or `columns panel: toggle outline`.
+
 ## Outline Panel
 
 - Description: Customize outline panel

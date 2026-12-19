@@ -1018,6 +1018,23 @@
       "on_drop": true,
     },
   },
+  "columns_panel": {
+    // Whether to show the columns panel button in the status bar
+    "button": true,
+    // Default width of the columns panel.
+    "default_width": 360,
+    // Where to dock the columns panel. Can be 'left' or 'right'.
+    "dock": "left",
+    // The most columns shown side by side, between 1 and 3.
+    // The outline of the selected file counts as a column,
+    // and is only shown when more than one column is allowed.
+    "max_columns": 2,
+    // Whether to show the outline of the selected file as the last column.
+    "show_outline": true,
+    // Whether to reveal it in the columns panel automatically,
+    // when a corresponding project entry becomes active.
+    "auto_reveal_entries": true,
+  },
   "outline_panel": {
     // Whether to show the outline panel button in the status bar
     "button": true,

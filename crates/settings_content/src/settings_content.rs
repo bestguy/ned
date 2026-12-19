@@ -439,6 +439,8 @@ pub struct SettingsContent {
 
     pub copilot: Option<CopilotSettingsContent>,
 
+    pub columns_panel: Option<ColumnsPanelSettingsContent>,
+
     pub outline_panel: Option<OutlinePanelSettingsContent>,
 
     pub project_panel: Option<ProjectPanelSettingsContent>,
@@ -578,7 +580,7 @@ fallible_options::flattened_deserialize!(SettingsContent {
         agent_servers, audio, auto_update, base_keymap, collaboration_panel, debugger, diagnostics,
         git,
         global_lsp_settings, image_viewer, markdown_preview, repl, helix_mode, hide_mouse,
-        journal, log, line_indicator_format, language_models, copilot, outline_panel, project_panel,
+        journal, log, line_indicator_format, language_models, copilot, columns_panel, outline_panel, project_panel,
         node, proxy, reduce_motion, server_url, credentials_url, session, telemetry, terminal,
         title_bar, vim_mode, calls, which_key, vim, modeline_lines, feature_flags,
         instrumentation,
@@ -1394,6 +1396,38 @@ pub enum HourFormat {
     #[default]
     Hour12,
     Hour24,
+}
+
+#[with_fallible_options]
+#[derive(Clone, Default, Serialize, Deserialize, JsonSchema, MergeFrom, Debug, PartialEq)]
+pub struct ColumnsPanelSettingsContent {
+    /// Whether to show the columns panel button in the status bar.
+    ///
+    /// Default: true
+    pub button: Option<bool>,
+    /// Customize default width (in pixels) taken by columns panel
+    ///
+    /// Default: 360
+    pub default_width: Option<PixelSetting>,
+    /// The position of columns panel
+    ///
+    /// Default: left
+    pub dock: Option<DockSide>,
+    /// The most columns shown side by side, between 1 and 3.
+    /// The outline of the selected file counts as a column,
+    /// and is only shown when more than one column is allowed.
+    ///
+    /// Default: 2
+    pub max_columns: Option<usize>,
+    /// Whether to show the outline of the selected file as the last column.
+    ///
+    /// Default: true
+    pub show_outline: Option<bool>,
+    /// Whether to reveal it in the columns panel automatically,
+    /// when a corresponding project entry becomes active.
+    ///
+    /// Default: true
+    pub auto_reveal_entries: Option<bool>,
 }
 
 #[with_fallible_options]

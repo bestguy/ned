@@ -1048,6 +1048,14 @@
     },
   },
   {
+    "context": "ColumnsPanel",
+    "use_key_equivalents": true,
+    "bindings": {
+      "left": "columns_panel::SelectParent",
+      "right": "columns_panel::SelectChild",
+    },
+  },
+  {
     "context": "ProjectPanel",
     "use_key_equivalents": true,
     "bindings": {
