@@ -6380,7 +6380,7 @@ fn panels_page() -> SettingsPage {
         ]
     }
 
-    fn columns_panel_section() -> [SettingsPageItem; 7] {
+    fn columns_panel_section() -> [SettingsPageItem; 8] {
         [
             SettingsPageItem::SectionHeader("Columns Panel"),
             SettingsPageItem::SettingItem(SettingItem {
@@ -6457,6 +6457,25 @@ fn panels_page() -> SettingsPage {
                             .columns_panel
                             .get_or_insert_default()
                             .max_columns = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Sort Order",
+                description: "How to order the names within each column of the columns panel. Extension groups files by type.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("columns_panel.sort_order"),
+                    pick: |settings_content| {
+                        settings_content.columns_panel.as_ref()?.sort_order.as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .columns_panel
+                            .get_or_insert_default()
+                            .sort_order = value;
                     },
                 }),
                 metadata: None,

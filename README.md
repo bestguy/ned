@@ -31,6 +31,7 @@ It also adds a columns panel, which browses the project as Miller columns like t
 ```
 
 - `columns_panel.max_columns`: the most columns shown side by side, from `1` to `3` (default `2`). The outline counts as a column, and is only shown when more than one column is allowed.
+- `columns_panel.sort_order`: how names are ordered within each column, with the same values as `project_panel.sort_order` (default `"default"`). `"extension"` groups files by type.
 - `columns_panel.show_outline`: whether the outline of the selected file is shown as the last column (default `true`). Toggle it with the button in the panel header or `columns panel: toggle outline`.
 
 The original Zed README follows.

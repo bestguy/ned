@@ -1419,6 +1419,12 @@ pub struct ColumnsPanelSettingsContent {
     ///
     /// Default: 2
     pub max_columns: Option<usize>,
+    /// How to order the names within each column. Folders are always listed first.
+    /// Takes the same values as `project_panel.sort_order`;
+    /// `extension` groups files by type.
+    ///
+    /// Default: default
+    pub sort_order: Option<ProjectPanelSortOrder>,
     /// Whether to show the outline of the selected file as the last column.
     ///
     /// Default: true

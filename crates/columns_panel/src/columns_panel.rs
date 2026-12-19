@@ -21,7 +21,10 @@ use project::{
 };
 use settings::{DockSide, Settings, SettingsStore};
 use ui::{IconButton, ListItem, Tooltip, WithScrollbar, prelude::*};
-use util::{paths::natural_sort, rel_path::RelPath};
+use util::{
+    paths::{SortMode, compare_rel_paths_by},
+    rel_path::RelPath,
+};
 use workspace::{
     PreviewTabsSettings, Workspace,
     dock::{DockPosition, Panel, PanelEvent},
@@ -459,10 +462,14 @@ impl ColumnsPanel {
                             })
                         })
                         .collect::<Vec<_>>();
+                let sort_order = self.settings.sort_order.into();
                 entries.sort_by(|a, b| {
-                    b.is_dir
-                        .cmp(&a.is_dir)
-                        .then_with(|| natural_sort(&a.name, &b.name))
+                    compare_rel_paths_by(
+                        (&a.path.path, !a.is_dir),
+                        (&b.path.path, !b.is_dir),
+                        SortMode::DirectoriesFirst,
+                        sort_order,
+                    )
                 });
                 entries
             }

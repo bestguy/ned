@@ -1029,6 +1029,10 @@
     // The outline of the selected file counts as a column,
     // and is only shown when more than one column is allowed.
     "max_columns": 2,
+    // How to order the names within each column. Folders are always listed first.
+    // Takes the same values as `project_panel.sort_order`;
+    // "extension" groups files by type.
+    "sort_order": "default",
     // Whether to show the outline of the selected file as the last column.
     "show_outline": true,
     // Whether to reveal it in the columns panel automatically,

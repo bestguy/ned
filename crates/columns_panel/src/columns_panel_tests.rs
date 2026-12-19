@@ -249,6 +249,51 @@ async fn test_outline_counts_as_a_column(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn test_sort_order(cx: &mut TestAppContext) {
+    init_test(cx);
+    let fs = FakeFs::new(cx.executor());
+    fs.insert_tree(
+        path!("/root"),
+        json!({
+            "z": {},
+            "a.txt": "",
+            "b.rs": "",
+            "c.txt": "",
+            "d.rs": "",
+            "Makefile": "",
+        }),
+    )
+    .await;
+    let project = Project::test(fs, [path!("/root").as_ref()], cx).await;
+    let window = cx.add_window(|window, cx| MultiWorkspace::test_new(project.clone(), window, cx));
+    let workspace = window
+        .read_with(cx, |multi_workspace, _| multi_workspace.workspace().clone())
+        .unwrap();
+    let cx = &mut VisualTestContext::from_window(window.into(), cx);
+    let panel = workspace.update_in(cx, ColumnsPanel::new);
+    cx.run_until_parked();
+
+    assert_eq!(
+        columns(&panel, cx),
+        [["z", "a.txt", "b.rs", "c.txt", "d.rs", "Makefile"]]
+    );
+
+    cx.update(|_, cx| {
+        cx.update_global::<SettingsStore, _>(|store, cx| {
+            store.update_user_settings(cx, |settings| {
+                settings.columns_panel.get_or_insert_default().sort_order =
+                    Some(settings::ProjectPanelSortOrder::Extension);
+            });
+        });
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        columns(&panel, cx),
+        [["z", "Makefile", "b.rs", "d.rs", "a.txt", "c.txt"]]
+    );
+}
+
+#[gpui::test]
 async fn test_reveals_the_active_entry(cx: &mut TestAppContext) {
     init_test(cx);
     let (panel, workspace, mut cx) = build_panel(&[path!("/root")], cx).await;

@@ -7426,6 +7426,7 @@ You can define these in user or project settings; project settings are merged on
     "default_width": 360,
     "dock": "left",
     "max_columns": 2,
+    "sort_order": "default",
     "show_outline": true,
     "auto_reveal_entries": true
   }
@@ -7435,6 +7436,7 @@ You can define these in user or project settings; project settings are merged on
 **Options**
 
 - `max_columns`: The most columns shown side by side, between `1` and `3`. The outline of the selected file counts as a column, and is only shown when more than one column is allowed.
+- `sort_order`: How to order the names within each column; folders are always listed first. Takes the same values as `project_panel.sort_order`, where `extension` groups files by type.
 - `show_outline`: Whether the outline of the selected file is shown as the last column. Toggle it with the button in the panel header or `columns panel: toggle outline`.
 
 ## Outline Panel
