@@ -555,7 +555,7 @@ pub struct TabBarSettingsContent {
     ///
     /// Default: false
     pub show_pinned_tabs_in_separate_row: Option<bool>,
-    /// Whether tabs are laid out in a row above each pane or in a column on its left.
+    /// Whether tabs are laid out in a row above each pane or in a column beside it.
     /// The navigation history buttons are not shown when tabs are vertical.
     ///
     /// Default: vertical
@@ -564,6 +564,10 @@ pub struct TabBarSettingsContent {
     ///
     /// Default: 200
     pub vertical_width: Option<f32>,
+    /// The side of each pane the tab column is on when `orientation` is `vertical`.
+    ///
+    /// Default: left
+    pub vertical_side: Option<DockSide>,
 }
 
 #[derive(
@@ -584,7 +588,7 @@ pub struct TabBarSettingsContent {
 pub enum TabBarOrientation {
     /// Tabs are shown in a row above the pane.
     Horizontal,
-    /// Tabs are shown in a column on the left of the pane.
+    /// Tabs are shown in a column beside the pane.
     #[default]
     Vertical,
 }

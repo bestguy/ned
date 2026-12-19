@@ -94,6 +94,7 @@ pub struct TabBarSettings {
     pub show_pinned_tabs_in_separate_row: bool,
     pub orientation: settings::TabBarOrientation,
     pub vertical_width: f32,
+    pub vertical_side: settings::DockSide,
 }
 
 impl Settings for WorkspaceSettings {
@@ -215,6 +216,7 @@ impl Settings for TabBarSettings {
             show_pinned_tabs_in_separate_row: tab_bar.show_pinned_tabs_in_separate_row.unwrap(),
             orientation: tab_bar.orientation.unwrap(),
             vertical_width: tab_bar.vertical_width.unwrap(),
+            vertical_side: tab_bar.vertical_side.unwrap(),
         }
     }
 }

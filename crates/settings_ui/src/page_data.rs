@@ -4775,7 +4775,7 @@ fn window_and_layout_page() -> SettingsPage {
         ]
     }
 
-    fn tab_bar_section() -> [SettingsPageItem; 11] {
+    fn tab_bar_section() -> [SettingsPageItem; 12] {
         [
             SettingsPageItem::SectionHeader("Tab Bar"),
             SettingsPageItem::SettingItem(SettingItem {
@@ -4954,6 +4954,25 @@ fn window_and_layout_page() -> SettingsPage {
                             .tab_bar
                             .get_or_insert_default()
                             .vertical_width = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Vertical Tabs Side",
+                description: "Side of each pane the tab column is on when tabs are vertical.",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("tab_bar.vertical_side"),
+                    pick: |settings_content| {
+                        settings_content.tab_bar.as_ref()?.vertical_side.as_ref()
+                    },
+                    write: |settings_content, value, _| {
+                        settings_content
+                            .tab_bar
+                            .get_or_insert_default()
+                            .vertical_side = value;
                     },
                 }),
                 metadata: None,

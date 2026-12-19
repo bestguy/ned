@@ -836,6 +836,7 @@ impl VsCodeSettings {
             show_pinned_tabs_in_separate_row: None,
             orientation: None,
             vertical_width: None,
+            vertical_side: None,
         })
     }
 

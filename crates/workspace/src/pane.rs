@@ -850,6 +850,10 @@ impl Pane {
         cx.notify();
     }
 
+    fn vertical_tab_bar_is_on_right(&self, cx: &App) -> bool {
+        TabBarSettings::get_global(cx).vertical_side == settings::DockSide::Right
+    }
+
     fn has_vertical_tab_bar(&self, cx: &App) -> bool {
         // A custom tab bar is written to sit above the pane's content.
         !self.has_custom_tab_bar
@@ -2931,6 +2935,7 @@ impl Pane {
         let is_vertical = self.has_vertical_tab_bar(cx);
         let tab = Tab::new(ix)
             .vertical(is_vertical)
+            .vertical_on_right(self.vertical_tab_bar_is_on_right(cx))
             .position(if is_first_item {
                 TabPosition::First
             } else if is_last_item {
@@ -3730,6 +3735,7 @@ impl Pane {
             (None, None)
         };
         let has_buttons = left_buttons.is_some() || right_buttons.is_some();
+        let is_on_right = self.vertical_tab_bar_is_on_right(cx);
 
         v_flex()
             .id("vertical_tab_bar")
@@ -3748,7 +3754,13 @@ impl Pane {
                         .gap(DynamicSpacing::Base04.rems(cx))
                         .px(DynamicSpacing::Base06.rems(cx))
                         .border_b_1()
-                        .border_r_1()
+                        .map(|this| {
+                            if is_on_right {
+                                this.border_l_1()
+                            } else {
+                                this.border_r_1()
+                            }
+                        })
                         .border_color(border_color)
                         .child(h_flex().children(left_buttons))
                         .child(h_flex().children(right_buttons)),
@@ -3769,7 +3781,13 @@ impl Pane {
                     .children(unpinned_tabs)
                     .child(
                         self.render_tab_bar_drop_target(tab_count, cx)
-                            .border_r_1()
+                            .map(|this| {
+                                if is_on_right {
+                                    this.border_l_1()
+                                } else {
+                                    this.border_r_1()
+                                }
+                            })
                             .border_color(border_color),
                     ),
             )
@@ -4803,6 +4821,11 @@ impl Render for Pane {
                         )
                 };
                 if self.has_vertical_tab_bar(cx) {
+                    let (left_tab_bar, right_tab_bar) = if self.vertical_tab_bar_is_on_right(cx) {
+                        (None, tab_bar)
+                    } else {
+                        (tab_bar, None)
+                    };
                     pane.child(
                         div()
                             .flex()
@@ -4811,8 +4834,9 @@ impl Render for Pane {
                             .min_h_0()
                             .w_full()
                             .overflow_hidden()
-                            .children(tab_bar)
-                            .child(content.min_w_0().h_full()),
+                            .children(left_tab_bar)
+                            .child(content.min_w_0().h_full())
+                            .children(right_tab_bar),
                     )
                 } else {
                     pane.children(tab_bar).child(content)
@@ -8975,6 +8999,30 @@ mod tests {
         assert!(scroll_offset.y < px(0.));
         assert!(last_tab_bounds.top() >= scroll_bounds.top());
         assert!(last_tab_bounds.bottom() <= scroll_bounds.bottom());
+    }
+
+    #[gpui::test]
+    async fn test_vertical_tab_bar_on_right(cx: &mut TestAppContext) {
+        init_test(cx);
+        cx.update_global(|store: &mut SettingsStore, cx| {
+            store.update_user_settings(cx, |settings| {
+                settings.tab_bar.get_or_insert_default().vertical_side =
+                    Some(settings::DockSide::Right);
+            });
+        });
+        let fs = FakeFs::new(cx.executor());
+
+        let project = Project::test(fs, None, cx).await;
+        let (workspace, cx) =
+            cx.add_window_view(|window, cx| Workspace::test_new(project, window, cx));
+        let pane = workspace.read_with(cx, |workspace, _| workspace.active_pane().clone());
+
+        cx.simulate_resize(size(px(600.), px(400.)));
+        add_labeled_item(&pane, "untitled", false, cx);
+
+        let tab_bounds = cx.debug_bounds("TAB-0").unwrap();
+        assert_eq!(tab_bounds.size.width, px(200.));
+        assert_eq!(tab_bounds.right(), px(600.));
     }
 
     #[gpui::test]

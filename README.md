@@ -2,7 +2,7 @@
 > Remove this line to confirm you've reviewed this PR before submitting.
 # ned
 
-A fork of [Zed](https://github.com/zed-industries/zed) that adds vertical tabs: each pane's tabs can be laid out in a column on its left instead of a row above it. Vertical tabs are on by default.
+A fork of [Zed](https://github.com/zed-industries/zed) that adds vertical tabs: each pane's tabs can be laid out in a column on its left or right instead of a row above it. Vertical tabs are on by default.
 
 Configure them in `settings.json`:
 
@@ -10,13 +10,15 @@ Configure them in `settings.json`:
 {
   "tab_bar": {
     "orientation": "vertical",
-    "vertical_width": 200
+    "vertical_width": 200,
+    "vertical_side": "left"
   }
 }
 ```
 
 - `tab_bar.orientation`: `"vertical"` (default) or `"horizontal"`.
 - `tab_bar.vertical_width`: width of the tab column in pixels (default `200`).
+- `tab_bar.vertical_side`: `"left"` (default) or `"right"`, the side of the pane the tab column is on.
 
 The original Zed README follows.
 

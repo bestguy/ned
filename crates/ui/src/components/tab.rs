@@ -36,6 +36,7 @@ pub struct Tab {
     position: TabPosition,
     close_side: TabCloseSide,
     vertical: bool,
+    vertical_on_right: bool,
     start_slot: Option<AnyElement>,
     end_slot: Option<AnyElement>,
     children: SmallVec<[AnyElement; 2]>,
@@ -52,6 +53,7 @@ impl Tab {
             position: TabPosition::First,
             close_side: TabCloseSide::End,
             vertical: false,
+            vertical_on_right: false,
             start_slot: None,
             end_slot: None,
             children: SmallVec::new(),
@@ -72,6 +74,13 @@ impl Tab {
     /// [`TabPosition`] runs top to bottom and the list's edge is on the right.
     pub fn vertical(mut self, vertical: bool) -> Self {
         self.vertical = vertical;
+        self
+    }
+
+    /// Puts the edge of a vertical list of tabs on its left, for a list
+    /// that sits to the right of its content.
+    pub fn vertical_on_right(mut self, vertical_on_right: bool) -> Self {
+        self.vertical_on_right = vertical_on_right;
         self
     }
 
@@ -151,6 +160,17 @@ impl RenderOnce for Tab {
         };
 
         if self.vertical {
+            let on_right = self.vertical_on_right;
+            let edge_border = |this: Stateful<Div>| {
+                if on_right {
+                    this.border_l_1()
+                } else {
+                    this.border_r_1()
+                }
+            };
+            let edge_padding = |this: Stateful<Div>| {
+                if on_right { this.pl_px() } else { this.pr_px() }
+            };
             return self
                 .div
                 .w_full()
@@ -160,22 +180,26 @@ impl RenderOnce for Tab {
                 .map(|this| match self.position {
                     TabPosition::First => {
                         if self.selected {
-                            this.pt_px().border_b_1().pr_px()
+                            this.pt_px().border_b_1().map(edge_padding)
                         } else {
-                            this.pt_px().pb_px().border_r_1()
+                            this.pt_px().pb_px().map(edge_border)
                         }
                     }
                     TabPosition::Last => {
                         if self.selected {
-                            this.border_t_1().border_b_1().pr_px()
+                            this.border_t_1().border_b_1().map(edge_padding)
                         } else {
-                            this.pt_px().border_r_1().border_b_1()
+                            this.pt_px().map(edge_border).border_b_1()
                         }
                     }
-                    TabPosition::Middle(Ordering::Equal) => this.border_t_1().border_b_1().pr_px(),
-                    TabPosition::Middle(Ordering::Less) => this.border_t_1().pb_px().border_r_1(),
+                    TabPosition::Middle(Ordering::Equal) => {
+                        this.border_t_1().border_b_1().map(edge_padding)
+                    }
+                    TabPosition::Middle(Ordering::Less) => {
+                        this.border_t_1().pb_px().map(edge_border)
+                    }
                     TabPosition::Middle(Ordering::Greater) => {
-                        this.border_b_1().pt_px().border_r_1()
+                        this.border_b_1().pt_px().map(edge_border)
                     }
                 })
                 .cursor_pointer()
